@@ -1,124 +1,80 @@
 classDiagram
-    direction TB
-    class Library {
+    direction LR
+    class Bank {
         -name : String
-        -items : Map~String, LibraryItem~
-        -members : Map~String, Member~
-        -loans : Map~String, Loan~
-        -loanCounter : int
-        +addItem(item : LibraryItem) LibraryItem
-        +registerMember(member : Member) Member
-        +borrowItem(memberId, itemId, date) Loan
-        +returnItem(loanId, date) long
-        +reportLost(loanId, date) long
-        +payFine(memberId, amount) long
-        +search(keyword : String) List~LibraryItem~
-        +getOverdueLoans(date) List~Loan~
-        +inventoryReport() String
-        +memberReport() String
+        -customers : Map~String, Customer~
+        -accounts : Map~String, Account~
+        +registerCustomer(c : Customer) void
+        +openAccount(a : Account) void
+        +getAccount(number : String) Account
+        +deposit(number, amount) void
+        +withdraw(number, amount) void
+        +transfer(from, to, amount) void
+        +runMonthEnd() List~String~
+        +report() String
     }
-    class LibraryItem {
+    class Customer {
+        -customerId : String
+        -name : String
+        -phone : String
+        -accounts : List~Account~
+        +setName(name : String) void
+        +setPhone(phone : String) void
+        +getAccounts() List~Account~
+        +getTotalBalance() long
+        ~addAccount(a : Account) void
+    }
+    class Account {
         <<abstract>>
-        -itemId : String
-        -title : String
-        -year : int
-        -status : ItemStatus
-        +getTitle() String
-        +setTitle(title : String) void
-        +isAvailable() boolean
-        +checkOut() void
-        +checkIn() void
-        +markLost() void
-        +withdraw() void
-        -changeStatus(newStatus) void
-        +calculateFine(daysLate : long) long
+        -accountNumber : String
+        -owner : Customer
+        -balance : long
+        -status : AccountStatus
+        -transactions : List~Transaction~
+        +deposit(amount : long) void
+        +withdraw(amount : long) void
+        +freeze() void
+        +unfreeze() void
+        +close() void
+        +getBalance() long
         +describe() String
-        +getLoanPeriodDays()* int
-        +getDailyFineRate()* int
-        +getItemType()* String
+        #credit(amount, type) void
+        #debit(amount, type) void
+        +getAccountType()* String
+        +getMinimumBalance()* long
+        +applyMonthEnd()* String
     }
-    class Book {
-        -author : String
-        -isbn : String
-        -pages : int
-        +getLoanPeriodDays() int = 14
-        +getDailyFineRate() int = 500
+    class SavingsAccount {
+        +MINIMUM_BALANCE : long = 10000
+        +MONTHLY_INTEREST_RATE : double = 0.01
+        +getAccountType() String
+        +getMinimumBalance() long
+        +applyMonthEnd() String
     }
-    class Magazine {
-        -issueNumber : int
-        -publisher : String
-        +getLoanPeriodDays() int = 7
-        +getDailyFineRate() int = 300
+    class CurrentAccount {
+        +MONTHLY_FEE : long = 2000
+        +getAccountType() String
+        +getMinimumBalance() long
+        +applyMonthEnd() String
     }
-    class DVD {
-        -durationMinutes : int
-        -director : String
-        +getLoanPeriodDays() int = 3
-        +getDailyFineRate() int = 1000
+    class Transaction {
+        -type : TransactionType
+        -amount : long
+        -balanceAfter : long
+        -time : LocalDateTime
     }
-    class Member {
-        <<abstract>>
-        -memberId : String
-        -name : String
-        -email : String
-        -fineBalance : long
-        -active : boolean
-        -loans : List~Loan~
-        +canBorrow() boolean
-        +payFine(amount : long) long
-        +suspend() void
-        +reactivate() void
-        +introduce() String
-        +getFineDiscount() double
-        ~addFine(amount : long) long
-        ~addLoan(loan : Loan) void
-        +getMaxItems()* int
-        +getLoanPeriodMultiplier()* int
-        +getMemberType()* String
-    }
-    class Student {
-        -regNumber : String
-        -program : String
-        -yearOfStudy : int
-        +getMaxItems() int = 3
-        +getLoanPeriodMultiplier() int = 1
-    }
-    class Staff {
-        -staffNumber : String
-        -department : String
-        +getMaxItems() int = 10
-        +getLoanPeriodMultiplier() int = 2
-        +getFineDiscount() double = 0.5
-    }
-    class Loan {
-        -loanId : String
-        -borrowDate : LocalDate
-        -dueDate : LocalDate
-        -returnDate : LocalDate
-        -fineCharged : long
-        -status : LoanStatus
-        +daysOverdue(date) long
-        +isOverdue(date) boolean
-        ~close(returnDate) long
-        ~markLost(date) long
-    }
-    class ItemStatus {
+    class AccountStatus {
         <<enumeration>>
-        AVAILABLE
-        ON_LOAN
-        LOST
-        WITHDRAWN
+        ACTIVE
+        FROZEN
+        CLOSED
         +canChangeTo(next) boolean
     }
 
-    LibraryItem <|-- Book
-    LibraryItem <|-- Magazine
-    LibraryItem <|-- DVD
-    Member <|-- Student
-    Member <|-- Staff
-    Library "1" o-- "0..*" LibraryItem : holds
-    Library "1" o-- "0..*" Member : registers
-    Library "1" *-- "0..*" Loan : records
-    Member "1" --> "0..*" Loan : has
-    Loan "0..*" --> "1" LibraryItem : for
-    LibraryItem ..> ItemStatus : uses
+    Account <|-- SavingsAccount
+    Account <|-- CurrentAccount
+    Bank "1" o-- "0..*" Customer : registers
+    Bank "1" o-- "0..*" Account : manages
+    Customer "1" -- "0..*" Account : owns
+    Account "1" *-- "0..*" Transaction : records
+    Account ..> AccountStatus : uses

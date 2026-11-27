@@ -1,25 +1,16 @@
 classDiagram
     direction LR
-    class Library
-    class LibraryItem {
+    class Bank
+    class Customer
+    class Account {
         <<abstract>>
     }
-    class Member {
-        <<abstract>>
-    }
-    class Loan
-    class Book
-    class Magazine
-    class DVD
-    class Student
-    class Staff
-    LibraryItem <|-- Book : is-a
-    LibraryItem <|-- Magazine : is-a
-    LibraryItem <|-- DVD : is-a
-    Member <|-- Student : is-a
-    Member <|-- Staff : is-a
-    Library "1" o-- "0..*" LibraryItem : holds
-    Library "1" o-- "0..*" Member : registers
-    Library "1" *-- "0..*" Loan : records
-    Member "1" --> "0..*" Loan : borrows through
-    Loan "0..*" --> "1" LibraryItem : for
+    class SavingsAccount
+    class CurrentAccount
+    class Transaction
+    Account <|-- SavingsAccount : is-a
+    Account <|-- CurrentAccount : is-a
+    Bank "1" o-- "0..*" Customer : registers
+    Bank "1" o-- "0..*" Account : manages
+    Customer "1" -- "0..*" Account : owns
+    Account "1" *-- "0..*" Transaction : records
