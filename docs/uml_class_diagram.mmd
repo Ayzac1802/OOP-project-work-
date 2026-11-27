@@ -1,0 +1,113 @@
+classDiagram
+    direction TB
+    class Library {
+        -__name : str
+        -__items : dict~str, LibraryItem~
+        -__members : dict~str, Member~
+        -__loans : dict~str, Loan~
+        -__loan_counter : int
+        +add_item(item) LibraryItem
+        +register_member(member) Member
+        +borrow_item(member_id, item_id, date) Loan
+        +return_item(loan_id, date) int
+        +report_lost(loan_id, date) int
+        +pay_fine(member_id, amount) int
+        +search(keyword) list
+        +overdue_loans(date) list
+        +inventory_report() str
+        +member_report() str
+    }
+    class LibraryItem {
+        <<abstract>>
+        -__item_id : str
+        -__title : str
+        -__year : int
+        -__status : ItemStatus
+        +is_available : bool
+        +check_out()
+        +check_in()
+        +mark_lost()
+        +withdraw()
+        #_change_status(new_status)
+        +calculate_fine(days_late) int
+        +describe() str
+        +loan_period_days()* int
+        +daily_fine_rate()* int
+        +item_type()* str
+    }
+    class Book {
+        -__author : str
+        -__isbn : str
+        -__pages : int
+        +loan_period_days() 14
+        +daily_fine_rate() 500
+    }
+    class Magazine {
+        -__issue_number : int
+        -__publisher : str
+        +loan_period_days() 7
+        +daily_fine_rate() 300
+    }
+    class DVD {
+        -__duration_minutes : int
+        -__director : str
+        +loan_period_days() 3
+        +daily_fine_rate() 1000
+    }
+    class Member {
+        <<abstract>>
+        -__member_id : str
+        -__name : str
+        -__email : str
+        -__fine_balance : int
+        -__active : bool
+        -__loans : list~Loan~
+        +can_borrow() tuple
+        +pay_fine(amount) int
+        +suspend()
+        +reactivate()
+        +introduce() str
+        +fine_discount() float
+        #_add_fine(amount) int
+        #_add_loan(loan)
+        +max_items()* int
+        +loan_period_multiplier()* int
+        +member_type()* str
+    }
+    class Student {
+        -__reg_number : str
+        -__program : str
+        -__year_of_study : int
+        +max_items() 3
+        +loan_period_multiplier() 1
+    }
+    class Staff {
+        -__staff_number : str
+        -__department : str
+        +max_items() 10
+        +loan_period_multiplier() 2
+        +fine_discount() 0.5
+    }
+    class Loan {
+        -__loan_id : str
+        -__borrow_date : date
+        -__due_date : date
+        -__return_date : date
+        -__fine_charged : int
+        -__status : LoanStatus
+        +days_overdue(date) int
+        +is_overdue(date) bool
+        +close(return_date) int
+        +mark_lost(date) int
+    }
+
+    LibraryItem <|-- Book
+    LibraryItem <|-- Magazine
+    LibraryItem <|-- DVD
+    Member <|-- Student
+    Member <|-- Staff
+    Library "1" o-- "0..*" LibraryItem : holds
+    Library "1" o-- "0..*" Member : registers
+    Library "1" *-- "0..*" Loan : records
+    Member "1" --> "0..*" Loan : has
+    Loan "0..*" --> "1" LibraryItem : for
