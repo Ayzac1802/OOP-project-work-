@@ -1,104 +1,114 @@
 classDiagram
     direction LR
     class Library {
-        -__name : str
-        -__items : dict~str, LibraryItem~
-        -__members : dict~str, Member~
-        -__loans : dict~str, Loan~
-        -__loan_counter : int
-        +add_item(item) LibraryItem
-        +register_member(member) Member
-        +borrow_item(member_id, item_id, date) Loan
-        +return_item(loan_id, date) int
-        +report_lost(loan_id, date) int
-        +pay_fine(member_id, amount) int
-        +search(keyword) list
-        +overdue_loans(date) list
-        +inventory_report() str
-        +member_report() str
+        -name : String
+        -items : Map~String, LibraryItem~
+        -members : Map~String, Member~
+        -loans : Map~String, Loan~
+        -loanCounter : int
+        +addItem(item : LibraryItem) LibraryItem
+        +registerMember(member : Member) Member
+        +borrowItem(memberId, itemId, date) Loan
+        +returnItem(loanId, date) long
+        +reportLost(loanId, date) long
+        +payFine(memberId, amount) long
+        +search(keyword : String) List~LibraryItem~
+        +getOverdueLoans(date) List~Loan~
+        +inventoryReport() String
+        +memberReport() String
     }
     class LibraryItem {
         <<abstract>>
-        -__item_id : str
-        -__title : str
-        -__year : int
-        -__status : ItemStatus
-        +is_available : bool
-        +check_out()
-        +check_in()
-        +mark_lost()
-        +withdraw()
-        #_change_status(new_status)
-        +calculate_fine(days_late) int
-        +describe() str
-        +loan_period_days()* int
-        +daily_fine_rate()* int
-        +item_type()* str
+        -itemId : String
+        -title : String
+        -year : int
+        -status : ItemStatus
+        +getTitle() String
+        +setTitle(title : String) void
+        +isAvailable() boolean
+        +checkOut() void
+        +checkIn() void
+        +markLost() void
+        +withdraw() void
+        -changeStatus(newStatus) void
+        +calculateFine(daysLate : long) long
+        +describe() String
+        +getLoanPeriodDays()* int
+        +getDailyFineRate()* int
+        +getItemType()* String
     }
     class Book {
-        -__author : str
-        -__isbn : str
-        -__pages : int
-        +loan_period_days() 14
-        +daily_fine_rate() 500
+        -author : String
+        -isbn : String
+        -pages : int
+        +getLoanPeriodDays() int = 14
+        +getDailyFineRate() int = 500
     }
     class Magazine {
-        -__issue_number : int
-        -__publisher : str
-        +loan_period_days() 7
-        +daily_fine_rate() 300
+        -issueNumber : int
+        -publisher : String
+        +getLoanPeriodDays() int = 7
+        +getDailyFineRate() int = 300
     }
     class DVD {
-        -__duration_minutes : int
-        -__director : str
-        +loan_period_days() 3
-        +daily_fine_rate() 1000
+        -durationMinutes : int
+        -director : String
+        +getLoanPeriodDays() int = 3
+        +getDailyFineRate() int = 1000
     }
     class Member {
         <<abstract>>
-        -__member_id : str
-        -__name : str
-        -__email : str
-        -__fine_balance : int
-        -__active : bool
-        -__loans : list~Loan~
-        +can_borrow() tuple
-        +pay_fine(amount) int
-        +suspend()
-        +reactivate()
-        +introduce() str
-        +fine_discount() float
-        #_add_fine(amount) int
-        #_add_loan(loan)
-        +max_items()* int
-        +loan_period_multiplier()* int
-        +member_type()* str
+        -memberId : String
+        -name : String
+        -email : String
+        -fineBalance : long
+        -active : boolean
+        -loans : List~Loan~
+        +canBorrow() boolean
+        +payFine(amount : long) long
+        +suspend() void
+        +reactivate() void
+        +introduce() String
+        +getFineDiscount() double
+        ~addFine(amount : long) long
+        ~addLoan(loan : Loan) void
+        +getMaxItems()* int
+        +getLoanPeriodMultiplier()* int
+        +getMemberType()* String
     }
     class Student {
-        -__reg_number : str
-        -__program : str
-        -__year_of_study : int
-        +max_items() 3
-        +loan_period_multiplier() 1
+        -regNumber : String
+        -program : String
+        -yearOfStudy : int
+        +getMaxItems() int = 3
+        +getLoanPeriodMultiplier() int = 1
     }
     class Staff {
-        -__staff_number : str
-        -__department : str
-        +max_items() 10
-        +loan_period_multiplier() 2
-        +fine_discount() 0.5
+        -staffNumber : String
+        -department : String
+        +getMaxItems() int = 10
+        +getLoanPeriodMultiplier() int = 2
+        +getFineDiscount() double = 0.5
     }
     class Loan {
-        -__loan_id : str
-        -__borrow_date : date
-        -__due_date : date
-        -__return_date : date
-        -__fine_charged : int
-        -__status : LoanStatus
-        +days_overdue(date) int
-        +is_overdue(date) bool
-        +close(return_date) int
-        +mark_lost(date) int
+        -loanId : String
+        -borrowDate : LocalDate
+        -dueDate : LocalDate
+        -returnDate : LocalDate
+        -fineCharged : long
+        -status : LoanStatus
+        +daysOverdue(date) long
+        +isOverdue(date) boolean
+        ~close(returnDate) long
+        ~markLost(date) long
+    }
+    class ItemStatus {
+        <<enumeration>>
+        AVAILABLE
+        ON_LOAN
+        LOST
+        WITHDRAWN
+        +canChangeTo(next) boolean
     }
 
     LibraryItem <|-- Book
@@ -111,3 +121,4 @@ classDiagram
     Library "1" *-- "0..*" Loan : records
     Member "1" --> "0..*" Loan : has
     Loan "0..*" --> "1" LibraryItem : for
+    LibraryItem ..> ItemStatus : uses
