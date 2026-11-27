@@ -7,10 +7,8 @@ classDiagram
     }
     class SavingsAccount
     class CurrentAccount
-    class Transaction
     Account <|-- SavingsAccount : is-a
     Account <|-- CurrentAccount : is-a
     Bank "1" o-- "0..*" Customer : registers
     Bank "1" o-- "0..*" Account : manages
     Customer "1" -- "0..*" Account : owns
-    Account "1" *-- "0..*" Transaction : records

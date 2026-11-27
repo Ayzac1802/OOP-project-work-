@@ -1,12 +1,7 @@
 package bank;
 
-/**
- * Current account: no minimum balance and no interest,
- * but a monthly ledger fee of UGX 2,000 is charged.
- */
+/** Current account: no minimum balance, no interest, UGX 2,000 monthly fee. */
 public class CurrentAccount extends Account {
-
-    public static final long MONTHLY_FEE = 2_000;
 
     public CurrentAccount(String accountNumber, Customer owner, long openingDeposit) {
         super(accountNumber, owner, openingDeposit);
@@ -20,13 +15,7 @@ public class CurrentAccount extends Account {
 
     @Override
     public String applyMonthEnd() {
-        if (getStatus() != AccountStatus.ACTIVE) {
-            return getAccountNumber() + ": skipped (" + getStatus() + ")";
-        }
-        long fee = Math.min(MONTHLY_FEE, getBalance());    // never takes the balance below zero
-        if (fee > 0) {
-            debit(fee, TransactionType.FEE);
-        }
-        return String.format("%s: ledger fee of UGX %,d charged", getAccountNumber(), fee);
+        long fee = chargeFee(2_000);
+        return String.format("%s: fee of UGX %,d charged", getAccountNumber(), fee);
     }
 }

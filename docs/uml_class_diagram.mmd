@@ -4,11 +4,9 @@ classDiagram
         -name : String
         -customers : Map~String, Customer~
         -accounts : Map~String, Account~
-        +registerCustomer(c : Customer) void
+        +addCustomer(c : Customer) void
         +openAccount(a : Account) void
         +getAccount(number : String) Account
-        +deposit(number, amount) void
-        +withdraw(number, amount) void
         +transfer(from, to, amount) void
         +runMonthEnd() List~String~
         +report() String
@@ -21,7 +19,6 @@ classDiagram
         +setName(name : String) void
         +setPhone(phone : String) void
         +getAccounts() List~Account~
-        +getTotalBalance() long
         ~addAccount(a : Account) void
     }
     class Account {
@@ -29,46 +26,30 @@ classDiagram
         -accountNumber : String
         -owner : Customer
         -balance : long
-        -status : AccountStatus
-        -transactions : List~Transaction~
+        -closed : boolean
         +deposit(amount : long) void
         +withdraw(amount : long) void
-        +freeze() void
-        +unfreeze() void
         +close() void
         +getBalance() long
         +describe() String
-        #credit(amount, type) void
-        #debit(amount, type) void
+        #addInterest(amount : long) void
+        #chargeFee(fee : long) long
         +getAccountType()* String
         +getMinimumBalance()* long
         +applyMonthEnd()* String
     }
     class SavingsAccount {
-        +MINIMUM_BALANCE : long = 10000
-        +MONTHLY_INTEREST_RATE : double = 0.01
         +getAccountType() String
         +getMinimumBalance() long
         +applyMonthEnd() String
     }
     class CurrentAccount {
-        +MONTHLY_FEE : long = 2000
         +getAccountType() String
         +getMinimumBalance() long
         +applyMonthEnd() String
     }
-    class Transaction {
-        -type : TransactionType
-        -amount : long
-        -balanceAfter : long
-        -time : LocalDateTime
-    }
-    class AccountStatus {
-        <<enumeration>>
-        ACTIVE
-        FROZEN
-        CLOSED
-        +canChangeTo(next) boolean
+    class BankException {
+        +BankException(message : String)
     }
 
     Account <|-- SavingsAccount
@@ -76,5 +57,4 @@ classDiagram
     Bank "1" o-- "0..*" Customer : registers
     Bank "1" o-- "0..*" Account : manages
     Customer "1" -- "0..*" Account : owns
-    Account "1" *-- "0..*" Transaction : records
-    Account ..> AccountStatus : uses
+    Account ..> BankException : throws
