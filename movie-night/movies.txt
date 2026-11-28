@@ -1,0 +1,10 @@
+# Movie Night lineup — one movie per line.
+# Add a year to pick the right one:      Dune (2021)
+# Pin a specific trailer if you like:    Inception | https://youtu.be/YoHD9XEInc0
+
+Inception
+Spirited Away
+The Grand Budapest Hotel
+Dune (2021)
+Everything Everywhere All at Once
+Knives Out

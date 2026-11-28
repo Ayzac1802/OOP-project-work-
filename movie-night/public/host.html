@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Night</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/host.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎬 Movie Night</div>
+    <nav class="tabs">
+      <button data-view="lineup" class="tab"><kbd>1</kbd> Lineup</button>
+      <button data-view="vote" class="tab"><kbd>2</kbd> Vote</button>
+      <button data-view="results" class="tab"><kbd>3</kbd> Results</button>
+    </nav>
+    <div class="top-actions">
+      <span id="voteStatus" class="chip"><span class="dot"></span><span class="label">Voting closed</span></span>
+      <button id="fullscreenBtn" class="btn icon" title="Full screen (F)">⛶</button>
+      <button id="manageBtn" class="btn icon" title="Manage lineup & votes (M)">⚙</button>
+    </div>
+  </header>
+
+  <!-- 1. Lineup grid -->
+  <main id="view-lineup" class="view">
+    <div class="view-head">
+      <h1>Tonight's lineup</h1>
+      <p class="muted">Click a movie to see its synopsis and play the trailer.</p>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="emptyLineup" class="empty hidden">
+      <p>No movies yet.</p>
+      <button class="btn primary" data-open-manage>＋ Add movies</button>
+    </div>
+  </main>
+
+  <!-- 1b. Spotlight on one movie -->
+  <main id="view-detail" class="view hidden">
+    <div id="detailBg" class="detail-bg"></div>
+    <button class="nav-arrow left" id="prevBtn" title="Previous (←)">‹</button>
+    <button class="nav-arrow right" id="nextBtn" title="Next (→)">›</button>
+    <div id="detail" class="detail"></div>
+  </main>
+
+  <!-- 2. Voting: QR code + live tally -->
+  <main id="view-vote" class="view hidden">
+    <div class="vote-layout">
+      <section class="qr-card">
+        <h1>Scan to vote</h1>
+        <img id="qr" src="/api/qr.svg" alt="QR code to the voting page">
+        <div id="voteUrl" class="vote-url"></div>
+        <p class="muted small">Same Wi-Fi as this PC · one vote per phone · you can change it until voting closes</p>
+      </section>
+      <section class="tally-card">
+        <div class="tally-head">
+          <h2><span id="totalVotes">0</span> <span id="votesWord">votes</span></h2>
+          <div class="tally-actions">
+            <button id="toggleVotingBtn" class="btn primary">Open voting</button>
+            <button id="revealBtn" class="btn">Reveal winner →</button>
+          </div>
+        </div>
+        <div id="bars" class="bars"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 3. Results -->
+  <main id="view-results" class="view hidden">
+    <div id="results" class="results"></div>
+  </main>
+
+  <!-- Trailer player overlay -->
+  <div id="trailer" class="trailer hidden">
+    <div class="trailer-frame"><div id="player"></div></div>
+    <div class="trailer-bar">
+      <div class="trailer-title" id="trailerTitle"></div>
+      <div class="trailer-actions">
+        <button class="btn small" id="trailerNext" title="Try another trailer (N)">Another trailer ↻</button>
+        <a class="btn small" id="trailerYT" target="_blank" rel="noopener">Open on YouTube ↗</a>
+        <button class="btn small" id="trailerFS" title="Full screen (F)">⛶ Full screen</button>
+        <button class="btn small primary" id="trailerClose" title="Close (Esc)">✕ Close</button>
+      </div>
+    </div>
+    <div id="trailerMsg" class="trailer-msg hidden"></div>
+  </div>
+
+  <!-- Manage drawer -->
+  <aside id="manage" class="drawer hidden">
+    <div class="drawer-head">
+      <h2>Manage</h2>
+      <button class="btn icon" id="manageClose" title="Close (Esc)">✕</button>
+    </div>
+    <form id="addForm" class="add-form">
+      <input id="addInput" placeholder="Movie name, e.g. Dune (2021)" autocomplete="off">
+      <button class="btn primary">Add</button>
+    </form>
+    <p id="addError" class="error hidden"></p>
+    <p class="muted small">Tip: add the year in brackets if the wrong movie shows up. Paste a YouTube link under “Trailer” to choose a specific trailer.</p>
+    <ul id="manageList" class="manage-list"></ul>
+    <div class="drawer-foot">
+      <button id="resetBtn" class="btn danger">Reset all votes</button>
+    </div>
+  </aside>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/host.js"></script>
+</body>
+</html>

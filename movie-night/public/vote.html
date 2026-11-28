@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b10">
+  <title>Vote · Movie Night</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    body { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+    header { padding: 22px 0 14px; }
+    header h1 { margin: 0 0 8px; font-size: 26px; }
+    .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .list { display: grid; gap: 12px; }
+    .m {
+      display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start;
+      background: var(--bg-2); border: 2px solid var(--line); border-radius: var(--radius);
+      padding: 10px; text-align: left; width: 100%;
+      transition: border-color .15s, background .15s, transform .1s;
+    }
+    .m:active { transform: scale(.985); }
+    .m.picked { border-color: var(--gold); background: #221d12; }
+    .m .poster { border-radius: 8px; box-shadow: none; }
+    .m .poster .fallback { font-size: 13px; padding: 8px; }
+    .m h2 { margin: 2px 0 4px; font-size: 18px; line-height: 1.2; }
+    .m .meta { font-size: 13px; gap: 4px 10px; }
+    .m p { margin: 8px 0 0; font-size: 14px; color: #cfccd9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .m.expanded p { -webkit-line-clamp: unset; }
+    .m .more { font-size: 13px; color: var(--gold-2); margin-top: 4px; display: inline-block; }
+    .m .pick { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
+    .m.picked .pick { color: var(--gold); }
+    .bar {
+      position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(11,11,16,.94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+      text-align: center; font-weight: 600;
+    }
+    .bar b { color: var(--gold); }
+    .banner {
+      background: linear-gradient(135deg, #3a2c0c, #1d1710); border: 1px solid #6b5418; border-radius: var(--radius);
+      padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center;
+    }
+    .banner .label { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .banner h2 { margin: 4px 0 0; font-size: 22px; }
+    .banner .poster { box-shadow: none; border-radius: 6px; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: var(--red); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
+    }
+    .empty { text-align: center; padding: 48px 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 What are we watching?</h1>
+    <div class="status">
+      <span id="chip" class="chip"><span class="dot"></span><span class="label">Connecting…</span></span>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <div id="list" class="list"></div>
+  <div id="bar" class="bar"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/common.js"></script>
+  <script>
+  (() => {
+    const { esc, title, posterHTML, metaHTML, subscribe, api } = window.MN;
+    const $ = (s) => document.querySelector(s);
+    let state = null;
+    const expanded = new Set();
+
+    function render() {
+      if (!state) return;
+      const chip = $('#chip');
+      chip.classList.toggle('live', state.votingOpen);
+      chip.classList.toggle('closed', !state.votingOpen);
+      chip.querySelector('.label').textContent = state.votingOpen
+        ? 'Voting is open'
+        : state.revealed ? 'Voting closed — results are in' : 'Voting hasn\'t started yet';
+
+      // Winner banner once the host reveals results
+      const r = state.results;
+      if (state.revealed && r && r.winners.length) {
+        const winners = r.winners.map((id) => state.movies.find((m) => m.id === id)).filter(Boolean);
+        $('#banner').innerHTML = winners.length === 1
+          ? `<div class="banner">${posterHTML(winners[0])}<div><div class="label">🏆 Tonight's movie</div><h2>${esc(title(winners[0]))}</h2><div class="muted">${r.ranking[0].votes} of ${r.totalVotes} votes</div></div></div>`
+          : `<div class="banner" style="grid-template-columns:1fr"><div><div class="label">🤝 It's a tie</div><h2>${winners.map((m) => esc(title(m))).join(' vs ')}</h2></div></div>`;
+      } else {
+        $('#banner').innerHTML = '';
+      }
+
+      const counts = r ? Object.fromEntries(r.ranking.map((x) => [x.id, x.votes])) : {};
+      $('#list').innerHTML = state.movies.length
+        ? state.movies.map((m) => {
+            const picked = state.myVote === m.id;
+            const syn = m.info && m.info.synopsis;
+            return `<button class="m ${picked ? 'picked' : ''} ${expanded.has(m.id) ? 'expanded' : ''}" data-id="${esc(m.id)}">
+              ${posterHTML(m)}
+              <div>
+                <h2>${esc(title(m))}</h2>
+                <div class="meta">${metaHTML(m)}</div>
+                ${syn ? `<p>${esc(syn)}</p><span class="more" data-more="${esc(m.id)}">${expanded.has(m.id) ? 'Less' : 'More'}</span>` : ''}
+                <div class="pick">${picked ? '✓ Your vote' : state.votingOpen ? '○ Tap to vote' : ''}${r ? ` · ${counts[m.id] || 0} votes` : ''}</div>
+              </div>
+            </button>`;
+          }).join('')
+        : '<div class="empty">The host hasn\'t added any movies yet.</div>';
+
+      const mine = state.movies.find((m) => m.id === state.myVote);
+      $('#bar').innerHTML = mine
+        ? `You voted for <b>${esc(title(mine))}</b>${state.votingOpen ? ' · tap another to change' : ''}`
+        : state.votingOpen ? 'Tap a movie to cast your vote' : 'Hang tight — the host will open voting soon';
+    }
+
+    function toast(msg) {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    $('#list').addEventListener('click', async (e) => {
+      const more = e.target.closest('[data-more]');
+      if (more) {
+        const id = more.dataset.more;
+        expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+        return render();
+      }
+      const card = e.target.closest('.m');
+      if (!card || !state) return;
+      if (!state.votingOpen) return toast(state.revealed ? 'Voting is closed.' : 'Voting hasn\'t opened yet.');
+      const prev = state.myVote;
+      state.myVote = card.dataset.id; // optimistic
+      render();
+      if (navigator.vibrate) navigator.vibrate(15);
+      try {
+        await api('POST', '/api/vote', { movieId: card.dataset.id });
+      } catch (err) {
+        state.myVote = prev;
+        render();
+        toast(err.message);
+      }
+    });
+
+    subscribe(null, (s) => { state = s; render(); });
+  })();
+  </script>
+</body>
+</html>
