@@ -10,6 +10,9 @@ const UA = 'MovieNight/1.0 (local movie-night voting app)';
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const TIMEOUT_MS = 12000;
+/** Videos we never want to show as "the trailer". */
+const BAD_TRAILER =
+  /teaser|reaction|review|explained|breakdown|\bclip\b|scene|fan[- ]?made|concept|honest|recap|featurette|behind the scenes|interview|easter eggs|vs\.?\b|parody|spoof|soundtrack|full movie|ending/i;
 
 async function getJSON(url, headers = {}) {
   const res = await fetch(url, {
@@ -70,9 +73,11 @@ async function fromTMDB(query, year) {
     withKey(`https://api.themoviedb.org/3/movie/${hit.id}?append_to_response=videos&language=en-US`),
     headers
   );
-  const videos = ((d.videos && d.videos.results) || []).filter((v) => v.site === 'YouTube');
-  const rank = (v) => (v.type === 'Trailer' ? 0 : v.type === 'Teaser' ? 1 : 2) + (v.official ? 0 : 0.5);
-  videos.sort((a, b) => rank(a) - rank(b) || (b.size || 0) - (a.size || 0));
+  // Full trailers only — no teasers, clips or featurettes. Official ones first, then highest quality.
+  const videos = ((d.videos && d.videos.results) || []).filter(
+    (v) => v.site === 'YouTube' && v.type === 'Trailer' && !BAD_TRAILER.test(v.name || '')
+  );
+  videos.sort((a, b) => (b.official ? 1 : 0) - (a.official ? 1 : 0) || (b.size || 0) - (a.size || 0));
 
   return {
     source: 'TMDB',
@@ -152,8 +157,8 @@ async function fromWikipedia(query, year) {
 
 // ---------------------------------------------------------------- YouTube
 
-/** Scrapes YouTube's search page for video ids — no API key required. */
-async function youtubeSearch(searchQuery, limit = 6) {
+/** Scrapes YouTube's search page for trailer video ids — no API key required. Teasers etc. are filtered out. */
+async function youtubeSearch(searchQuery, limit = 5) {
   const url = `https://www.youtube.com/results?${new URLSearchParams({ search_query: searchQuery, sp: 'EgIQAQ==' })}`;
   const res = await fetch(url, {
     headers: {
@@ -164,19 +169,27 @@ async function youtubeSearch(searchQuery, limit = 6) {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} for youtube.com`);
-  const html = await res.text();
-  const ids = [];
-  for (const m of html.matchAll(/"videoRenderer":\{"videoId":"([\w-]{11})"/g)) {
-    if (!ids.includes(m[1])) ids.push(m[1]);
-    if (ids.length >= limit) break;
-  }
-  if (!ids.length) {
-    for (const m of html.matchAll(/"videoId":"([\w-]{11})"/g)) {
-      if (!ids.includes(m[1])) ids.push(m[1]);
-      if (ids.length >= limit) break;
+  return pickTrailers(await res.text(), limit);
+}
+
+/** From a YouTube results page, returns ids of videos whose title says "trailer" and isn't a teaser/reaction/etc. */
+function pickTrailers(html, limit = 5) {
+  const found = [];
+  for (const chunk of html.split('"videoRenderer":{').slice(1)) {
+    const id = (chunk.match(/^"videoId":"([\w-]{11})"/) || [])[1];
+    const raw = (chunk.match(/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) || [])[1];
+    if (!id || raw === undefined) continue;
+    let title;
+    try {
+      title = JSON.parse(`"${raw}"`);
+    } catch {
+      title = raw;
     }
+    if (!/trailer/i.test(title) || BAD_TRAILER.test(title)) continue;
+    if (!found.includes(id)) found.push(id);
+    if (found.length >= limit) break;
   }
-  return ids;
+  return found;
 }
 
 // ---------------------------------------------------------------- Combined
@@ -228,4 +241,4 @@ async function lookupMovie(name, pinnedTrailer) {
   return info;
 }
 
-module.exports = { lookupMovie, parseName, youtubeId, trimSentences, fromWikipedia, fromTMDB, youtubeSearch };
+module.exports = { lookupMovie, parseName, youtubeId, trimSentences, fromWikipedia, fromTMDB, youtubeSearch, pickTrailers };

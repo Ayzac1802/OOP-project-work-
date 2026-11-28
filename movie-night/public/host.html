@@ -17,8 +17,9 @@
     </nav>
     <div class="top-actions">
       <span id="voteStatus" class="chip"><span class="dot"></span><span class="label">Voting closed</span></span>
+      <button id="connChip" class="chip chip-btn" data-settings="connection" title="How people connect"></button>
       <button id="fullscreenBtn" class="btn icon" title="Full screen (F)">⛶</button>
-      <button id="manageBtn" class="btn icon" title="Manage lineup & votes (M)">⚙</button>
+      <button id="settingsBtn" class="btn icon" title="Settings (S)">⚙</button>
     </div>
   </header>
 
@@ -26,12 +27,12 @@
   <main id="view-lineup" class="view">
     <div class="view-head">
       <h1>Tonight's lineup</h1>
-      <p class="muted">Click a movie to see its synopsis and play the trailer.</p>
+      <p class="muted">Click a movie to see what it's about. Trailers only play when you ask.</p>
     </div>
     <div id="grid" class="grid"></div>
     <div id="emptyLineup" class="empty hidden">
       <p>No movies yet.</p>
-      <button class="btn primary" data-open-manage>＋ Add movies</button>
+      <button class="btn primary" data-settings="folder">📁 Choose your movies folder</button>
     </div>
   </main>
 
@@ -46,18 +47,16 @@
   <!-- 2. Voting: QR code + live tally -->
   <main id="view-vote" class="view hidden">
     <div class="vote-layout">
-      <section class="qr-card">
-        <h1>Scan to vote</h1>
-        <img id="qr" src="/api/qr.svg" alt="QR code to the voting page">
-        <div id="voteUrl" class="vote-url"></div>
-        <p class="muted small">Same Wi-Fi as this PC · one vote per phone · you can change it until voting closes</p>
-      </section>
+      <section class="qr-card" id="qrCard"></section>
       <section class="tally-card">
         <div class="tally-head">
-          <h2><span id="totalVotes">0</span> <span id="votesWord">votes</span></h2>
+          <div>
+            <h2><span id="totalVotes">0</span> <span id="votesWord">people voted</span></h2>
+            <div id="modeNote" class="muted"></div>
+          </div>
           <div class="tally-actions">
             <button id="toggleVotingBtn" class="btn primary">Open voting</button>
-            <button id="revealBtn" class="btn">Reveal winner →</button>
+            <button id="revealBtn" class="btn">Reveal results →</button>
           </div>
         </div>
         <div id="bars" class="bars"></div>
@@ -85,23 +84,26 @@
     <div id="trailerMsg" class="trailer-msg hidden"></div>
   </div>
 
-  <!-- Manage drawer -->
-  <aside id="manage" class="drawer hidden">
-    <div class="drawer-head">
-      <h2>Manage</h2>
-      <button class="btn icon" id="manageClose" title="Close (Esc)">✕</button>
+  <!-- Settings -->
+  <div id="settings" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="btn icon" id="settingsClose" title="Close (Esc)">✕</button>
+      </div>
+      <div class="modal-body">
+        <nav class="side-tabs">
+          <button data-stab="connection">📶 Connection</button>
+          <button data-stab="folder">📁 Movies folder</button>
+          <button data-stab="voting">🗳 Voting</button>
+          <button data-stab="lineup">🎞 Lineup</button>
+        </nav>
+        <section id="stab" class="stab"></section>
+      </div>
     </div>
-    <form id="addForm" class="add-form">
-      <input id="addInput" placeholder="Movie name, e.g. Dune (2021)" autocomplete="off">
-      <button class="btn primary">Add</button>
-    </form>
-    <p id="addError" class="error hidden"></p>
-    <p class="muted small">Tip: add the year in brackets if the wrong movie shows up. Paste a YouTube link under “Trailer” to choose a specific trailer.</p>
-    <ul id="manageList" class="manage-list"></ul>
-    <div class="drawer-foot">
-      <button id="resetBtn" class="btn danger">Reset all votes</button>
-    </div>
-  </aside>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
 
   <script src="/static/common.js"></script>
   <script src="/static/host.js"></script>

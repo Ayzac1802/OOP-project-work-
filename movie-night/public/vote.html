@@ -7,12 +7,13 @@
   <title>Vote · Movie Night</title>
   <link rel="stylesheet" href="/static/styles.css">
   <style>
-    body { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+    body { height: auto; min-height: 100%; padding: 0 16px calc(200px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
     header { padding: 22px 0 14px; }
     header h1 { margin: 0 0 8px; font-size: 26px; }
-    .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .how { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
     .list { display: grid; gap: 12px; }
     .m {
+      position: relative;
       display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start;
       background: var(--bg-2); border: 2px solid var(--line); border-radius: var(--radius);
       padding: 10px; text-align: left; width: 100%;
@@ -22,43 +23,71 @@
     .m.picked { border-color: var(--gold); background: #221d12; }
     .m .poster { border-radius: 8px; box-shadow: none; }
     .m .poster .fallback { font-size: 13px; padding: 8px; }
+    .rank {
+      position: absolute; top: -8px; left: -8px; z-index: 2;
+      width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--gold); color: #1a1405; font-weight: 900; font-size: 17px; box-shadow: 0 4px 14px rgba(0,0,0,.5);
+    }
     .m h2 { margin: 2px 0 4px; font-size: 18px; line-height: 1.2; }
     .m .meta { font-size: 13px; gap: 4px 10px; }
     .m p { margin: 8px 0 0; font-size: 14px; color: #cfccd9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .m.expanded p { -webkit-line-clamp: unset; }
-    .m .more { font-size: 13px; color: var(--gold-2); margin-top: 4px; display: inline-block; }
-    .m .pick { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
+    .m .more { font-size: 13px; color: var(--gold-2); margin-top: 4px; display: inline-block; padding: 4px 0; }
+    .m .pick { margin-top: 6px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
     .m.picked .pick { color: var(--gold); }
     .bar {
-      position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-      background: rgba(11,11,16,.94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
-      text-align: center; font-weight: 600;
+      position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(11,11,16,.95); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+      font-weight: 600;
     }
-    .bar b { color: var(--gold); }
+    .bar-inner { max-width: 608px; margin: 0 auto; }
+    .slots { display: grid; gap: 4px; margin-bottom: 6px; }
+    .slot { display: flex; gap: 10px; align-items: center; font-size: 15px; min-width: 0; }
+    .slot .n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+    .slot.filled .n { background: var(--gold); color: #1a1405; border-color: var(--gold); }
+    .slot .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot:not(.filled) .t { color: var(--muted); font-weight: 500; }
+    .bar-msg { text-align: center; color: var(--muted); font-size: 14px; }
+    .bar-msg b { color: var(--gold); }
+    .bar .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .banner {
       background: linear-gradient(135deg, #3a2c0c, #1d1710); border: 1px solid #6b5418; border-radius: var(--radius);
-      padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center;
+      padding: 16px; margin-bottom: 16px;
     }
     .banner .label { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    .banner h2 { margin: 4px 0 0; font-size: 22px; }
-    .banner .poster { box-shadow: none; border-radius: 6px; }
+    .banner h2 { margin: 4px 0 10px; font-size: 22px; }
+    .banner ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+    .banner li span { color: var(--muted); font-size: 14px; }
     .toast {
-      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-      background: var(--red); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
+      position: fixed; left: 50%; bottom: calc(170px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: var(--red); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; width: max-content; max-width: 90vw; text-align: center;
     }
     .empty { text-align: center; padding: 48px 0; color: var(--muted); }
+    .join { padding: 12vh 0; text-align: center; }
+    .join input { font: 800 32px ui-monospace, Consolas, monospace; letter-spacing: .3em; text-align: center; text-transform: uppercase;
+      width: 220px; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg-2); margin: 18px 0; }
+    .join input:focus { outline: none; border-color: var(--gold); }
   </style>
 </head>
 <body>
-  <header>
-    <h1>🎬 What are we watching?</h1>
-    <div class="status">
+  <div id="app">
+    <header>
+      <h1>🎬 What are we watching?</h1>
       <span id="chip" class="chip"><span class="dot"></span><span class="label">Connecting…</span></span>
-    </div>
-  </header>
-  <div id="banner"></div>
-  <div id="list" class="list"></div>
-  <div id="bar" class="bar"></div>
+      <p id="how" class="how"></p>
+    </header>
+    <div id="banner"></div>
+    <div id="list" class="list"></div>
+    <div id="bar" class="bar"></div>
+  </div>
+  <div id="join" class="join hidden">
+    <h1>🎬 Movie Night</h1>
+    <p class="muted">Type the room code shown on the big screen.</p>
+    <form id="joinForm">
+      <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text"><br>
+      <button class="btn primary">Join</button>
+    </form>
+  </div>
   <div id="toast" class="toast hidden"></div>
 
   <script src="/static/common.js"></script>
@@ -66,8 +95,13 @@
   (() => {
     const { esc, title, posterHTML, metaHTML, subscribe, api } = window.MN;
     const $ = (s) => document.querySelector(s);
+    const ORD = ['1st', '2nd', '3rd'];
     let state = null;
+    let picks = [];
+    let pending = false; // a ballot is on its way to the server
     const expanded = new Set();
+
+    const ranked = () => state.voteMode === 'ranked' && state.maxPicks > 1;
 
     function render() {
       if (!state) return;
@@ -76,40 +110,71 @@
       chip.classList.toggle('closed', !state.votingOpen);
       chip.querySelector('.label').textContent = state.votingOpen
         ? 'Voting is open'
-        : state.revealed ? 'Voting closed — results are in' : 'Voting hasn\'t started yet';
+        : state.revealed ? 'Voting closed — results are in' : "Voting hasn't started yet";
+      $('#how').textContent = !state.votingOpen ? '' : ranked()
+        ? `Tap your ${ORD.slice(0, state.maxPicks).join(', ').replace(/, ([^,]*)$/, ' and $1')} choice, in order. Tap a picked movie to remove it.`
+        : 'Tap the movie you want to watch.';
 
-      // Winner banner once the host reveals results
+      // Watch order once the host reveals results
       const r = state.results;
+      const byId = Object.fromEntries(state.movies.map((m) => [m.id, m]));
       if (state.revealed && r && r.winners.length) {
-        const winners = r.winners.map((id) => state.movies.find((m) => m.id === id)).filter(Boolean);
-        $('#banner').innerHTML = winners.length === 1
-          ? `<div class="banner">${posterHTML(winners[0])}<div><div class="label">🏆 Tonight's movie</div><h2>${esc(title(winners[0]))}</h2><div class="muted">${r.ranking[0].votes} of ${r.totalVotes} votes</div></div></div>`
-          : `<div class="banner" style="grid-template-columns:1fr"><div><div class="label">🤝 It's a tie</div><h2>${winners.map((m) => esc(title(m))).join(' vs ')}</h2></div></div>`;
+        const score = (row) => (r.mode === 'ranked' ? `${row.points} pts` : `${row.points} vote${row.points === 1 ? '' : 's'}`);
+        const tie = r.winners.length > 1;
+        $('#banner').innerHTML = `<div class="banner">
+          <div class="label">${tie ? "🤝 It's a tie at the top" : '🏆 Tonight’s watch order'}</div>
+          <h2>${tie ? r.winners.map((id) => esc(title(byId[id] || { name: '?' }))).join(' vs ') : esc(title(byId[r.ranking[0].id]))}</h2>
+          <ol>${r.ranking.filter((x) => x.points > 0).map((x) => `<li>${esc(title(byId[x.id] || { name: '?' }))} <span>· ${score(x)}</span></li>`).join('')}</ol>
+        </div>`;
       } else {
         $('#banner').innerHTML = '';
       }
 
-      const counts = r ? Object.fromEntries(r.ranking.map((x) => [x.id, x.votes])) : {};
+      const scoreOf = r ? Object.fromEntries(r.ranking.map((x) => [x.id, x.points])) : {};
       $('#list').innerHTML = state.movies.length
         ? state.movies.map((m) => {
-            const picked = state.myVote === m.id;
+            const pos = picks.indexOf(m.id);
             const syn = m.info && m.info.synopsis;
-            return `<button class="m ${picked ? 'picked' : ''} ${expanded.has(m.id) ? 'expanded' : ''}" data-id="${esc(m.id)}">
+            const label = pos >= 0
+              ? (ranked() ? `✓ Your ${ORD[pos]} choice` : '✓ Your vote')
+              : state.votingOpen
+                ? (picks.length >= state.maxPicks && ranked() ? '' : ranked() ? `○ Tap for ${ORD[picks.length]} choice` : '○ Tap to vote')
+                : '';
+            return `<button class="m ${pos >= 0 ? 'picked' : ''} ${expanded.has(m.id) ? 'expanded' : ''}" data-id="${esc(m.id)}">
+              ${pos >= 0 && ranked() ? `<span class="rank">${pos + 1}</span>` : ''}
               ${posterHTML(m)}
               <div>
                 <h2>${esc(title(m))}</h2>
                 <div class="meta">${metaHTML(m)}</div>
-                ${syn ? `<p>${esc(syn)}</p><span class="more" data-more="${esc(m.id)}">${expanded.has(m.id) ? 'Less' : 'More'}</span>` : ''}
-                <div class="pick">${picked ? '✓ Your vote' : state.votingOpen ? '○ Tap to vote' : ''}${r ? ` · ${counts[m.id] || 0} votes` : ''}</div>
+                ${syn ? `<p>${esc(syn)}</p><span class="more" data-more="${esc(m.id)}">${expanded.has(m.id) ? 'Show less' : 'Read more'}</span>` : ''}
+                <div class="pick">${label}${r ? ` · ${scoreOf[m.id] || 0} ${r.mode === 'ranked' ? 'pts' : 'votes'}` : ''}</div>
               </div>
             </button>`;
           }).join('')
         : '<div class="empty">The host hasn\'t added any movies yet.</div>';
 
-      const mine = state.movies.find((m) => m.id === state.myVote);
-      $('#bar').innerHTML = mine
-        ? `You voted for <b>${esc(title(mine))}</b>${state.votingOpen ? ' · tap another to change' : ''}`
-        : state.votingOpen ? 'Tap a movie to cast your vote' : 'Hang tight — the host will open voting soon';
+      renderBar();
+    }
+
+    function renderBar() {
+      const byId = Object.fromEntries(state.movies.map((m) => [m.id, m]));
+      let html;
+      if (ranked() && (state.votingOpen || picks.length)) {
+        const slots = Array.from({ length: state.maxPicks }, (_, i) => {
+          const m = byId[picks[i]];
+          return `<div class="slot ${m ? 'filled' : ''}"><span class="n">${i + 1}</span><span class="t">${m ? esc(title(m)) : `${ORD[i]} choice — tap a movie`}</span></div>`;
+        }).join('');
+        const done = picks.length === state.maxPicks;
+        html = `<div class="slots">${slots}</div>
+          <div class="row"><span class="bar-msg">${!state.votingOpen ? 'Voting is closed' : done ? '<b>✓ Ballot saved</b> · change it until voting closes' : picks.length ? '✓ Saved so far' : ''}</span>
+          ${state.votingOpen && picks.length ? '<button class="btn small" id="clear">Clear</button>' : ''}</div>`;
+      } else {
+        const mine = byId[picks[0]];
+        html = `<div class="bar-msg" style="font-size:16px">${mine
+          ? `You voted for <b>${esc(title(mine))}</b>${state.votingOpen ? ' · tap another to change' : ''}`
+          : state.votingOpen ? 'Tap a movie to cast your vote' : 'Hang tight — the host will open voting soon'}</div>`;
+      }
+      $('#bar').innerHTML = `<div class="bar-inner">${html}</div>`;
     }
 
     function toast(msg) {
@@ -120,30 +185,67 @@
       toast.timer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
-    $('#list').addEventListener('click', async (e) => {
+    async function send(next) {
+      const prev = picks;
+      picks = next; // optimistic
+      pending = true;
+      render();
+      if (navigator.vibrate) navigator.vibrate(15);
+      try {
+        await api('POST', '/api/vote', { picks: next });
+      } catch (err) {
+        picks = prev;
+        toast(err.message);
+      } finally {
+        pending = false;
+        render();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
       const more = e.target.closest('[data-more]');
       if (more) {
         const id = more.dataset.more;
         expanded.has(id) ? expanded.delete(id) : expanded.add(id);
         return render();
       }
+      if (e.target.id === 'clear') return send([]);
       const card = e.target.closest('.m');
       if (!card || !state) return;
-      if (!state.votingOpen) return toast(state.revealed ? 'Voting is closed.' : 'Voting hasn\'t opened yet.');
-      const prev = state.myVote;
-      state.myVote = card.dataset.id; // optimistic
-      render();
-      if (navigator.vibrate) navigator.vibrate(15);
+      if (!state.votingOpen) return toast(state.revealed ? 'Voting is closed.' : "Voting hasn't opened yet.");
+      const id = card.dataset.id;
+      if (!ranked()) return send(picks[0] === id ? [] : [id]);
+      if (picks.includes(id)) return send(picks.filter((x) => x !== id));
+      if (picks.length >= state.maxPicks) return toast(`You've picked ${state.maxPicks} — tap one to remove it first.`);
+      send([...picks, id]);
+    });
+
+    // Room code (only asked when voting over the internet without scanning the QR code)
+    $('#joinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
       try {
-        await api('POST', '/api/vote', { movieId: card.dataset.id });
+        await api('POST', '/api/join', { code: $('#code').value });
+        location.reload();
       } catch (err) {
-        state.myVote = prev;
-        render();
         toast(err.message);
       }
     });
 
-    subscribe(null, (s) => { state = s; render(); });
+    async function start() {
+      const res = await fetch('/api/state');
+      if (res.status === 401) {
+        $('#app').classList.add('hidden');
+        $('#join').classList.remove('hidden');
+        $('#code').focus();
+        return;
+      }
+      subscribe(null, (s) => {
+        state = s;
+        if (!pending) picks = s.myPicks.slice();
+        render();
+      });
+    }
+    start();
   })();
   </script>
 </body>
