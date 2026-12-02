@@ -4,18 +4,20 @@ This is a simple object-oriented banking system written in **Java**. It is my pr
 
 ## Compile and run
 ```bash
-javac -d out src/bank/*.java test/bank/*.java
-java -cp out bank.Main        # demonstration
-java -cp out bank.BankTest    # 21 tests
+javac -d out src/*.java test/*.java
+java -cp out Main        # demonstration
+java -cp out BankTest    # 23 tests
 ```
 You need JDK 11 or newer. The project uses no external libraries.
 
-## Contents
-| Path | What it is |
+## Classes
+| File | Purpose |
 |---|---|
-| `src/bank/` | Source code: `Account` (abstract) → `SavingsAccount`, `CurrentAccount`; `Customer`, `Bank`, `BankException` |
-| `src/bank/Main.java` | Demo program |
-| `test/bank/BankTest.java` | 21 tests, grouped by milestone |
-| `docs/Project_Documentation.docx`, `docs/DOCUMENTATION.md` | Project documentation (Milestones 1–5) |
-| `docs/uml_class_diagram.png`, `docs/class_diagram_simple.png` | UML class diagram and overview class diagram |
-| `presentation/OOP_Project_Presentation.pptx` / `.pdf` | Presentation slides |
+| `src/Account.java` | Parent class: account number, owner, balance; deposit, withdraw, close |
+| `src/SavingsAccount.java` | Child class: minimum balance UGX 10,000, 1% monthly interest |
+| `src/CurrentAccount.java` | Child class: no minimum, UGX 2,000 monthly fee |
+| `src/Customer.java` | A bank customer with validated name and phone |
+| `src/Bank.java` | Holds the accounts; transfer, month-end, report |
+| `src/Main.java` | Demonstration program |
+| `test/BankTest.java` | Tests |
+| `docs/` | UML class diagrams |

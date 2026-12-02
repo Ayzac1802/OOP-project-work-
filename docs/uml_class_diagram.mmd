@@ -2,59 +2,62 @@ classDiagram
     direction LR
     class Bank {
         -name : String
-        -customers : Map~String, Customer~
-        -accounts : Map~String, Account~
-        +addCustomer(c : Customer) void
-        +openAccount(a : Account) void
+        -accounts : Account[]
+        -count : int
+        +Bank(name : String)
+        +addAccount(account : Account) void
+        +findAccount(number : String) Account
         +getAccount(number : String) Account
-        +transfer(from, to, amount) void
-        +runMonthEnd() List~String~
-        +report() String
+        +transfer(from, to, amount : double) void
+        +runMonthEnd() void
+        +printReport() void
+    }
+    class Account {
+        -accountNumber : String
+        -owner : Customer
+        -balance : double
+        -closed : boolean
+        +Account(number, owner, openingDeposit : double)
+        +Account(number, owner)
+        +getAccountNumber() String
+        +getBalance() double
+        +isClosed() boolean
+        +getAccountType() String
+        +getMinimumBalance() double
+        +monthEnd() void
+        +deposit(amount : double) void
+        +withdraw(amount : double) void
+        +close() void
+        +describe() void
+        -checkOpen() void
+    }
+    class SavingsAccount {
+        +SavingsAccount(number, owner, openingDeposit)
+        +getAccountType() String
+        +getMinimumBalance() double
+        +monthEnd() void
+    }
+    class CurrentAccount {
+        +CurrentAccount(number, owner, openingDeposit)
+        +CurrentAccount(number, owner)
+        +getAccountType() String
+        +monthEnd() void
     }
     class Customer {
         -customerId : String
         -name : String
         -phone : String
-        -accounts : List~Account~
+        +Customer(id, name, phone)
+        +Customer(id, name)
+        +getCustomerId() String
+        +getName() String
+        +getPhone() String
         +setName(name : String) void
         +setPhone(phone : String) void
-        +getAccounts() List~Account~
-        ~addAccount(a : Account) void
-    }
-    class Account {
-        <<abstract>>
-        -accountNumber : String
-        -owner : Customer
-        -balance : long
-        -closed : boolean
-        +deposit(amount : long) void
-        +withdraw(amount : long) void
-        +close() void
-        +getBalance() long
-        +describe() String
-        #addInterest(amount : long) void
-        #chargeFee(fee : long) long
-        +getAccountType()* String
-        +getMinimumBalance()* long
-        +applyMonthEnd()* String
-    }
-    class SavingsAccount {
-        +getAccountType() String
-        +getMinimumBalance() long
-        +applyMonthEnd() String
-    }
-    class CurrentAccount {
-        +getAccountType() String
-        +getMinimumBalance() long
-        +applyMonthEnd() String
-    }
-    class BankException {
-        +BankException(message : String)
+        +describe() void
     }
 
     Account <|-- SavingsAccount
     Account <|-- CurrentAccount
-    Bank "1" o-- "0..*" Customer : registers
-    Bank "1" o-- "0..*" Account : manages
-    Customer "1" -- "0..*" Account : owns
-    Account ..> BankException : throws
+    Bank "1" o-- "0..50" Account : holds
+    Account "0..*" --> "1" Customer : owned by

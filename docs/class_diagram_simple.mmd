@@ -1,14 +1,11 @@
 classDiagram
     direction LR
     class Bank
-    class Customer
-    class Account {
-        <<abstract>>
-    }
+    class Account
     class SavingsAccount
     class CurrentAccount
+    class Customer
     Account <|-- SavingsAccount : is-a
     Account <|-- CurrentAccount : is-a
-    Bank "1" o-- "0..*" Customer : registers
-    Bank "1" o-- "0..*" Account : manages
-    Customer "1" -- "0..*" Account : owns
+    Bank "1" o-- "0..50" Account : holds
+    Account "0..*" --> "1" Customer : owned by
