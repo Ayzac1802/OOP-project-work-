@@ -1,0 +1,60 @@
+classDiagram
+    direction LR
+    class Bank {
+        -name : String
+        -customers : Map~String, Customer~
+        -accounts : Map~String, Account~
+        +addCustomer(c : Customer) void
+        +openAccount(a : Account) void
+        +getAccount(number : String) Account
+        +transfer(from, to, amount) void
+        +runMonthEnd() List~String~
+        +report() String
+    }
+    class Customer {
+        -customerId : String
+        -name : String
+        -phone : String
+        -accounts : List~Account~
+        +setName(name : String) void
+        +setPhone(phone : String) void
+        +getAccounts() List~Account~
+        ~addAccount(a : Account) void
+    }
+    class Account {
+        <<abstract>>
+        -accountNumber : String
+        -owner : Customer
+        -balance : long
+        -closed : boolean
+        +deposit(amount : long) void
+        +withdraw(amount : long) void
+        +close() void
+        +getBalance() long
+        +describe() String
+        #addInterest(amount : long) void
+        #chargeFee(fee : long) long
+        +getAccountType()* String
+        +getMinimumBalance()* long
+        +applyMonthEnd()* String
+    }
+    class SavingsAccount {
+        +getAccountType() String
+        +getMinimumBalance() long
+        +applyMonthEnd() String
+    }
+    class CurrentAccount {
+        +getAccountType() String
+        +getMinimumBalance() long
+        +applyMonthEnd() String
+    }
+    class BankException {
+        +BankException(message : String)
+    }
+
+    Account <|-- SavingsAccount
+    Account <|-- CurrentAccount
+    Bank "1" o-- "0..*" Customer : registers
+    Bank "1" o-- "0..*" Account : manages
+    Customer "1" -- "0..*" Account : owns
+    Account ..> BankException : throws
